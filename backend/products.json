@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "name": "Diabawell Capsule",
+    "category": "Capsules",
+    "type": "Herbal Wellness",
+    "icon": "🌿",
+    "image": "/diabawell_image_1_product_only.png",
+    "price": 3499
+  },
+  {
+    "id": 2,
+    "name": "Diabawell Powder",
+    "category": "Powders",
+    "type": "Herbal Wellness",
+    "icon": "🍃",
+    "image": "/diabawell-powder.jpg",
+    "price": 3499
+  },
+  {
+    "id": 3,
+    "name": "Shatavari Capsule",
+    "category": "Capsules",
+    "type": "Herbal Care",
+    "icon": "🌱",
+    "image": "/shatavari-capsule.jpeg",
+    "price": 3499
+  },
+  {
+    "id": 4,
+    "name": "Vajrakalp Oil",
+    "category": "Oils",
+    "type": "Personal Care",
+    "icon": "🪴",
+    "image": "/vajrakalp-oil.jpg",
+    "price": 3499
+  },
+  {
+    "id": 5,
+    "name": "Vajrakalp Capsule",
+    "category": "Capsules",
+    "type": "Herbal Wellness",
+    "icon": "🌿",
+    "image": "/vajrakalp-capsule.jpg",
+    "price": 3499
+  }
+]
