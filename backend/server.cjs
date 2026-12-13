@@ -6,8 +6,15 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 
-dotenv.config({ path: path.join(__dirname, ".env") });
+// ===============================
+// ENVIRONMENT CONFIGURATION
+// ===============================
+
+dotenv.config({
+  path: path.join(__dirname, ".env")
+});
 
 const app = express();
 
@@ -19,6 +26,20 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
+// ===============================
+// ENVIRONMENT VALIDATION
+// ===============================
+
+if (!process.env.MONGODB_URI) {
+  console.error("MONGODB_URI is missing in backend/.env");
+  process.exit(1);
+}
+
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is missing in backend/.env");
+  process.exit(1);
+}
 
 // ===============================
 // UPLOAD FOLDER
@@ -43,17 +64,22 @@ const storage = multer.diskStorage({
 
   filename: (req, file, cb) => {
     const extension = path.extname(file.originalname).toLowerCase();
-    const uniqueName =
-      Date.now() + "-" + crypto.randomBytes(6).toString("hex") + extension;
 
-    cb(null, uniqueName);
-  },
+    const filename =
+      Date.now() +
+      "-" +
+      crypto.randomBytes(6).toString("hex") +
+      extension;
+
+    cb(null, filename);
+  }
 });
 
 const upload = multer({
   storage,
+
   limits: {
-    fileSize: 5 * 1024 * 1024,
+    fileSize: 5 * 1024 * 1024
   },
 
   fileFilter: (req, file, cb) => {
@@ -68,57 +94,86 @@ const upload = multer({
     } else {
       cb(new Error("Only JPG, PNG and WEBP images are allowed."));
     }
-  },
+  }
 });
 
 // ===============================
-// PRODUCTS STORAGE
+// MONGODB SCHEMAS
 // ===============================
 
-const productsFile = path.join(__dirname, "products.json");
+const productSchema = new mongoose.Schema({
+  id: {
+    type: Number,
+    required: true,
+    unique: true
+  },
+  name: String,
+  category: String,
+  type: String,
+  image: String,
+  icon: String,
+  price: Number
+}, {
+  strict: false
+});
 
-const getProducts = () => {
-  return JSON.parse(fs.readFileSync(productsFile, "utf8"));
-};
+const orderSchema = new mongoose.Schema({
+  id: {
+    type: String,
+    required: true,
+    unique: true
+  },
+  customerName: String,
+  phone: String,
+  email: String,
+  address: String,
+  city: String,
+  pincode: String,
+  items: Array,
+  totalAmount: Number,
+  paymentMethod: String,
+  status: String,
+  createdAt: String
+}, {
+  strict: false
+});
 
-const saveProducts = (products) => {
-  fs.writeFileSync(productsFile, JSON.stringify(products, null, 2));
-};
+const reviewSchema = new mongoose.Schema({
+  id: {
+    type: Number,
+    required: true,
+    unique: true
+  },
+  productId: Number,
+  customerName: String,
+  rating: Number,
+  comment: String,
+  status: String,
+  createdAt: String
+}, {
+  strict: false
+});
 
 // ===============================
-// REVIEWS STORAGE
+// MONGODB MODELS
 // ===============================
 
-const reviewsFile = path.join(__dirname, "reviews.json");
+const Product = mongoose.model("Product", productSchema);
+const Order = mongoose.model("Order", orderSchema);
+const Review = mongoose.model("Review", reviewSchema);
 
-if (!fs.existsSync(reviewsFile)) {
-  fs.writeFileSync(reviewsFile, JSON.stringify([], null, 2));
-}
+// Remove MongoDB internal fields
 
-const getReviews = () => {
-  return JSON.parse(fs.readFileSync(reviewsFile, "utf8"));
-};
+const clean = (document) => {
+  if (!document) return null;
 
-const saveReviews = (reviews) => {
-  fs.writeFileSync(reviewsFile, JSON.stringify(reviews, null, 2));
-};
+  const {
+    _id,
+    __v,
+    ...data
+  } = document;
 
-// ===============================
-// ORDERS STORAGE
-// ===============================
-
-const ordersFile = path.join(__dirname, "orders.json");
-
-if (!fs.existsSync(ordersFile)) {
-  fs.writeFileSync(ordersFile, JSON.stringify([], null, 2));
-}
-
-const getOrders = () => {
-  return JSON.parse(fs.readFileSync(ordersFile, "utf8"));
-};
-
-const saveOrders = (orders) => {
-  fs.writeFileSync(ordersFile, JSON.stringify(orders, null, 2));
+  return data;
 };
 
 // ===============================
@@ -130,7 +185,7 @@ const verifyAdmin = (req, res, next) => {
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return res.status(401).json({
-      message: "Access denied",
+      message: "Access denied"
     });
   }
 
@@ -144,15 +199,15 @@ const verifyAdmin = (req, res, next) => {
 
     if (decoded.role !== "admin") {
       return res.status(403).json({
-        message: "Forbidden",
+        message: "Forbidden"
       });
     }
 
     next();
 
-  } catch {
-    res.status(401).json({
-      message: "Invalid or expired token",
+  } catch (error) {
+    return res.status(401).json({
+      message: "Invalid or expired token"
     });
   }
 };
@@ -162,7 +217,10 @@ const verifyAdmin = (req, res, next) => {
 // ===============================
 
 app.post("/api/admin/login", (req, res) => {
-  const { username, password } = req.body;
+  const {
+    username,
+    password
+  } = req.body;
 
   if (
     username !== process.env.ADMIN_USERNAME ||
@@ -170,19 +228,23 @@ app.post("/api/admin/login", (req, res) => {
   ) {
     return res.status(401).json({
       success: false,
-      message: "Invalid username or password",
+      message: "Invalid username or password"
     });
   }
 
   const token = jwt.sign(
-    { role: "admin" },
+    {
+      role: "admin"
+    },
     process.env.JWT_SECRET,
-    { expiresIn: "2h" }
+    {
+      expiresIn: "2h"
+    }
   );
 
-  res.json({
+  return res.json({
     success: true,
-    token,
+    token
   });
 });
 
@@ -193,7 +255,7 @@ app.post("/api/admin/login", (req, res) => {
 app.get("/api/admin/dashboard", verifyAdmin, (req, res) => {
   res.json({
     success: true,
-    message: "Welcome to Vedawell Admin Dashboard",
+    message: "Welcome to Vedawell Admin Dashboard"
   });
 });
 
@@ -207,21 +269,21 @@ app.post("/api/upload", verifyAdmin, (req, res) => {
     if (error) {
       return res.status(400).json({
         success: false,
-        message: error.message,
+        message: error.message
       });
     }
 
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: "Please select an image.",
+        message: "Please select an image."
       });
     }
 
-    res.json({
+    return res.json({
       success: true,
       message: "Image uploaded successfully!",
-      image: "/uploads/" + req.file.filename,
+      image: "/uploads/" + req.file.filename
     });
   });
 });
@@ -230,97 +292,137 @@ app.post("/api/upload", verifyAdmin, (req, res) => {
 // GET ALL PRODUCTS
 // ===============================
 
-app.get("/api/products", (req, res) => {
-  res.json(getProducts());
+app.get("/api/products", async (req, res) => {
+  try {
+    const products = await Product.find().lean();
+
+    return res.json(products.map(clean));
+
+  } catch (error) {
+    console.error("Fetch products error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch products."
+    });
+  }
 });
 
 // ===============================
 // ADD PRODUCT
 // ===============================
 
-app.post("/api/products", verifyAdmin, (req, res) => {
-  const { name, category, type, image } = req.body;
+app.post("/api/products", verifyAdmin, async (req, res) => {
+  try {
+    const {
+      name,
+      category,
+      type,
+      image
+    } = req.body;
 
-  if (!name || !category || !image) {
-    return res.status(400).json({
-      message: "Name, category and image are required",
+    if (!name || !category || !image) {
+      return res.status(400).json({
+        message: "Name, category and image are required"
+      });
+    }
+
+    const newProduct = await Product.create({
+      id: Date.now(),
+      name,
+      category,
+      type: type || "Herbal Wellness",
+      image,
+      icon: "🌿"
+    });
+
+    return res.status(201).json(
+      clean(newProduct.toObject())
+    );
+
+  } catch (error) {
+    console.error("Add product error:", error);
+
+    return res.status(500).json({
+      message: "Unable to add product."
     });
   }
-
-  const products = getProducts();
-
-  const newProduct = {
-    id: Date.now(),
-    name,
-    category,
-    type: type || "Herbal Wellness",
-    image,
-    icon: "🌿",
-  };
-
-  products.push(newProduct);
-  saveProducts(products);
-
-  res.status(201).json(newProduct);
 });
 
 // ===============================
 // UPDATE PRODUCT
 // ===============================
 
-app.put("/api/products/:id", verifyAdmin, (req, res) => {
-  const products = getProducts();
-  const id = Number(req.params.id);
+app.put("/api/products/:id", verifyAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
 
-  const index = products.findIndex((p) => p.id === id);
+    const updated = await Product.findOneAndUpdate(
+      { id },
+      {
+        $set: {
+          ...req.body,
+          id
+        }
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    ).lean();
 
-  if (index === -1) {
-    return res.status(404).json({
-      message: "Product not found",
+    if (!updated) {
+      return res.status(404).json({
+        message: "Product not found"
+      });
+    }
+
+    return res.json(clean(updated));
+
+  } catch (error) {
+    console.error("Update product error:", error);
+
+    return res.status(500).json({
+      message: "Unable to update product."
     });
   }
-
-  products[index] = {
-    ...products[index],
-    ...req.body,
-    id,
-  };
-
-  saveProducts(products);
-
-  res.json(products[index]);
 });
 
 // ===============================
 // DELETE PRODUCT
 // ===============================
 
-app.delete("/api/products/:id", verifyAdmin, (req, res) => {
-  const products = getProducts();
+app.delete("/api/products/:id", verifyAdmin, async (req, res) => {
+  try {
+    const deleted = await Product.findOneAndDelete({
+      id: Number(req.params.id)
+    });
 
-  const updatedProducts = products.filter(
-    (p) => p.id !== Number(req.params.id)
-  );
+    if (!deleted) {
+      return res.status(404).json({
+        message: "Product not found"
+      });
+    }
 
-  if (updatedProducts.length === products.length) {
-    return res.status(404).json({
-      message: "Product not found",
+    return res.json({
+      success: true,
+      message: "Product deleted"
+    });
+
+  } catch (error) {
+    console.error("Delete product error:", error);
+
+    return res.status(500).json({
+      message: "Unable to delete product."
     });
   }
-
-  saveProducts(updatedProducts);
-
-  res.json({
-    success: true,
-    message: "Product deleted",
-  });
 });
 
 // ===============================
 // CREATE CUSTOMER ORDER
 // ===============================
 
-app.post("/api/orders", (req, res) => {
+app.post("/api/orders", async (req, res) => {
   try {
     const {
       customerName,
@@ -330,10 +432,10 @@ app.post("/api/orders", (req, res) => {
       city,
       pincode,
       items,
-      paymentMethod,
+      paymentMethod
     } = req.body;
 
-    // Validate required fields
+    // Required fields validation
 
     if (
       !customerName?.trim() ||
@@ -347,48 +449,43 @@ app.post("/api/orders", (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please provide all required order details.",
+        message: "Please provide all required order details."
       });
     }
 
-    // Validate Phone
+    // Phone validation
 
     if (!/^[6-9]\d{9}$/.test(phone.trim())) {
       return res.status(400).json({
         success: false,
-        message: "Please enter a valid 10-digit mobile number.",
+        message: "Please enter a valid 10-digit mobile number."
       });
     }
 
-    // Validate PIN Code
+    // PIN validation
 
     if (!/^\d{6}$/.test(pincode.trim())) {
       return res.status(400).json({
         success: false,
-        message: "Please enter a valid 6-digit PIN code.",
+        message: "Please enter a valid 6-digit PIN code."
       });
     }
 
-    // COD Only
+    // COD only
 
     if (paymentMethod !== "COD") {
       return res.status(400).json({
         success: false,
-        message: "Currently only Cash on Delivery is supported.",
+        message: "Currently only Cash on Delivery is supported."
       });
     }
 
-    const products = getProducts();
+    const products = await Product.find().lean();
 
-    let verifiedItems = [];
+    const verifiedItems = [];
     let calculatedTotal = 0;
 
-    // Verify Products And Calculate Price
-
     for (const item of items) {
-
-      // Accept productId or id
-
       const requestedProductId =
         item.productId ?? item.id;
 
@@ -406,7 +503,7 @@ app.post("/api/orders", (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: "Invalid product or quantity.",
+          message: "Invalid product or quantity."
         });
       }
 
@@ -415,7 +512,7 @@ app.post("/api/orders", (req, res) => {
       if (!Number.isFinite(price) || price <= 0) {
         return res.status(400).json({
           success: false,
-          message: "Product price is not configured correctly.",
+          message: "Product price is not configured correctly."
         });
       }
 
@@ -423,15 +520,15 @@ app.post("/api/orders", (req, res) => {
         productId: product.id,
         name: product.name,
         price,
-        quantity,
+        quantity
       });
 
       calculatedTotal += price * quantity;
     }
 
-    // Create Order
+    // Save order in MongoDB
 
-    const order = {
+    const order = await Order.create({
       id: "VW" + Date.now(),
       customerName: customerName.trim(),
       phone: phone.trim(),
@@ -443,19 +540,13 @@ app.post("/api/orders", (req, res) => {
       totalAmount: calculatedTotal,
       paymentMethod: "COD",
       status: "Pending",
-      createdAt: new Date().toISOString(),
-    };
-
-    const orders = getOrders();
-
-    orders.push(order);
-
-    saveOrders(orders);
+      createdAt: new Date().toISOString()
+    });
 
     return res.status(201).json({
       success: true,
       message: "Your order has been placed successfully!",
-      order,
+      order: clean(order.toObject())
     });
 
   } catch (error) {
@@ -463,230 +554,295 @@ app.post("/api/orders", (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to place order. Please try again.",
+      message: "Unable to place order. Please try again."
     });
   }
 });
 
 // ===============================
-// ADMIN ORDER MANAGEMENT
+// ADMIN: GET ALL ORDERS
 // ===============================
 
-// Get All Orders
-
-app.get("/api/admin/orders", verifyAdmin, (req, res) => {
+app.get("/api/admin/orders", verifyAdmin, async (req, res) => {
   try {
-    const orders = getOrders();
+    const orders = await Order.find().lean();
 
-    const sortedOrders = [...orders].sort(
-      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-    );
+    const sortedOrders = orders
+      .map(clean)
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt) - new Date(a.createdAt)
+      );
 
-    res.json({
+    return res.json({
       success: true,
-      totalOrders: orders.length,
-      orders: sortedOrders,
+      totalOrders: sortedOrders.length,
+      orders: sortedOrders
     });
 
   } catch (error) {
     console.error("Fetch orders error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: "Unable to fetch orders.",
+      message: "Unable to fetch orders."
     });
   }
 });
 
-// Update Order Status
+// ===============================
+// ADMIN: UPDATE ORDER STATUS
+// ===============================
 
-app.patch("/api/admin/orders/:id", verifyAdmin, (req, res) => {
+app.patch("/api/admin/orders/:id", verifyAdmin, async (req, res) => {
   try {
-    const { status } = req.body;
+    const {
+      status
+    } = req.body;
 
     const allowedStatuses = [
       "Pending",
       "Confirmed",
       "Shipped",
       "Delivered",
-      "Cancelled",
+      "Cancelled"
     ];
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid order status.",
+        message: "Invalid order status."
       });
     }
 
-    const orders = getOrders();
-
-    const order = orders.find(
-      (item) => String(item.id) === String(req.params.id)
-    );
+    const order = await Order.findOneAndUpdate(
+      {
+        id: req.params.id
+      },
+      {
+        $set: {
+          status
+        }
+      },
+      {
+        new: true
+      }
+    ).lean();
 
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: "Order not found.",
+        message: "Order not found."
       });
     }
 
-    order.status = status;
-
-    saveOrders(orders);
-
-    res.json({
+    return res.json({
       success: true,
       message: "Order status updated successfully.",
-      order,
+      order: clean(order)
     });
 
   } catch (error) {
     console.error("Update order error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message: "Unable to update order.",
+      message: "Unable to update order."
     });
   }
 });
 
 // ===============================
-// CUSTOMER REVIEW APIs
+// CUSTOMER: SUBMIT REVIEW
 // ===============================
 
-// Submit Review
+app.post("/api/reviews", async (req, res) => {
+  try {
+    const {
+      productId,
+      customerName,
+      rating,
+      comment
+    } = req.body;
 
-app.post("/api/reviews", (req, res) => {
-  const {
-    productId,
-    customerName,
-    rating,
-    comment,
-  } = req.body;
+    if (
+      !productId ||
+      !customerName?.trim() ||
+      !comment?.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required"
+      });
+    }
 
-  if (
-    !productId ||
-    !customerName?.trim() ||
-    !comment?.trim()
-  ) {
-    return res.status(400).json({
+    if (
+      !Number.isInteger(Number(rating)) ||
+      Number(rating) < 1 ||
+      Number(rating) > 5
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Rating must be between 1 and 5"
+      });
+    }
+
+    if (
+      customerName.trim().length > 60 ||
+      comment.trim().length > 1000
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Name or review is too long"
+      });
+    }
+
+    const product = await Product.findOne({
+      id: Number(productId)
+    }).lean();
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found"
+      });
+    }
+
+    await Review.create({
+      id: Date.now(),
+      productId: product.id,
+      customerName: customerName.trim(),
+      rating: Number(rating),
+      comment: comment.trim(),
+      status: "pending",
+      createdAt: new Date().toISOString()
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Review submitted for approval!"
+    });
+
+  } catch (error) {
+    console.error("Submit review error:", error);
+
+    return res.status(500).json({
       success: false,
-      message: "All fields are required",
+      message: "Unable to submit review."
     });
   }
-
-  if (
-    !Number.isInteger(Number(rating)) ||
-    Number(rating) < 1 ||
-    Number(rating) > 5
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Rating must be between 1 and 5",
-    });
-  }
-
-  if (
-    customerName.trim().length > 60 ||
-    comment.trim().length > 1000
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Name or review is too long",
-    });
-  }
-
-  const products = getProducts();
-
-  const product = products.find(
-    (item) => String(item.id) === String(productId)
-  );
-
-  if (!product) {
-    return res.status(404).json({
-      success: false,
-      message: "Product not found",
-    });
-  }
-
-  const reviews = getReviews();
-
-  const newReview = {
-    id: Date.now(),
-    productId: product.id,
-    customerName: customerName.trim(),
-    rating: Number(rating),
-    comment: comment.trim(),
-    status: "pending",
-    createdAt: new Date().toISOString(),
-  };
-
-  reviews.push(newReview);
-
-  saveReviews(reviews);
-
-  res.status(201).json({
-    success: true,
-    message: "Review submitted for approval!",
-  });
 });
 
-// Get Approved Reviews
+// ===============================
+// CUSTOMER: GET APPROVED REVIEWS
+// ===============================
 
-app.get("/api/reviews/:productId", (req, res) => {
-  const reviews = getReviews();
+app.get("/api/reviews/:productId", async (req, res) => {
+  try {
+    const reviews = await Review.find({
+      productId: Number(req.params.productId),
+      status: "approved"
+    }).lean();
 
-  const approvedReviews = reviews.filter(
-    (review) =>
-      String(review.productId) === req.params.productId &&
-      review.status === "approved"
-  );
+    return res.json(reviews.map(clean));
 
-  res.json(approvedReviews);
-});
+  } catch (error) {
+    console.error("Fetch reviews error:", error);
 
-// Admin: Get Pending Reviews
-
-app.get("/api/admin/reviews", verifyAdmin, (req, res) => {
-  const reviews = getReviews();
-
-  res.json(
-    reviews.filter((review) => review.status === "pending")
-  );
-});
-
-// Admin: Approve Or Reject Review
-
-app.patch("/api/admin/reviews/:id", verifyAdmin, (req, res) => {
-  const { status } = req.body;
-
-  if (!["approved", "rejected"].includes(status)) {
-    return res.status(400).json({
-      message: "Invalid review status",
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch reviews."
     });
   }
+});
 
-  const reviews = getReviews();
+// ===============================
+// ADMIN: GET PENDING REVIEWS
+// ===============================
 
-  const review = reviews.find(
-    (item) => String(item.id) === req.params.id
-  );
+app.get("/api/admin/reviews", verifyAdmin, async (req, res) => {
+  try {
+    const reviews = await Review.find({
+      status: "pending"
+    }).lean();
 
-  if (!review) {
-    return res.status(404).json({
-      message: "Review not found",
+    return res.json(reviews.map(clean));
+
+  } catch (error) {
+    console.error("Fetch pending reviews error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to fetch reviews."
     });
   }
+});
 
-  review.status = status;
+// ===============================
+// ADMIN: APPROVE OR REJECT REVIEW
+// ===============================
 
-  saveReviews(reviews);
+app.patch("/api/admin/reviews/:id", verifyAdmin, async (req, res) => {
+  try {
+    const {
+      status
+    } = req.body;
 
-  res.json({
-    success: true,
-    message: `Review ${status}`,
+    if (!["approved", "rejected"].includes(status)) {
+      return res.status(400).json({
+        message: "Invalid review status"
+      });
+    }
+
+    const review = await Review.findOneAndUpdate(
+      {
+        id: Number(req.params.id)
+      },
+      {
+        $set: {
+          status
+        }
+      },
+      {
+        new: true
+      }
+    ).lean();
+
+    if (!review) {
+      return res.status(404).json({
+        message: "Review not found"
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Review ${status}`
+    });
+
+  } catch (error) {
+    console.error("Update review error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update review."
+    });
+  }
+});
+
+// ===============================
+// GLOBAL ERROR HANDLER
+// ===============================
+
+app.use((error, req, res, next) => {
+  console.error("Server error:", error);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  res.status(500).json({
+    success: false,
+    message: "Internal server error."
   });
 });
 
@@ -696,8 +852,21 @@ app.patch("/api/admin/reviews/:id", verifyAdmin, (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(
-    `Vedawell Backend running on http://localhost:${PORT}`
-  );
-});
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => {
+    console.log("MongoDB Connected Successfully!");
+
+    app.listen(PORT, () => {
+      console.log(
+        `Vedawell Backend running on http://localhost:${PORT}`
+      );
+    });
+  })
+  .catch((error) => {
+    console.error(
+      "MongoDB Connection Failed:",
+      error.message
+    );
+
+    process.exit(1);
+  });

@@ -3,7 +3,7 @@ import { useCart } from "../context/CartContext";
 import { Link, useNavigate } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 
-const API = "http://localhost:5000/api";
+const API = "http://https://vedawell-api.onrender.com/api";
 
 function Checkout() {
   const { cartItems, clearCart } = useCart();

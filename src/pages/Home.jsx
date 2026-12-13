@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import "../App.css";
 
-const API = "http://localhost:5000/api";
-const BACKEND = "http://localhost:5000";
+const API = "http://https://vedawell-api.onrender.com/api";
+const BACKEND = "http://https://vedawell-api.onrender.com";
 
 function Home() {
   const [products, setProducts] = useState([]);
