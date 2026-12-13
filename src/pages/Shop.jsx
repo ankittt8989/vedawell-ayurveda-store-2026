@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 function Shop() {
-  const BACKEND = "http://https://vedawell-api.onrender.com";
+  const BACKEND = "https://vedawell-api.onrender.com";
 
   const navigate = useNavigate();
   const { addToCart, cartCount } = useCart();

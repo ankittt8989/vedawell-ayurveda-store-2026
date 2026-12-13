@@ -27,7 +27,7 @@ function ProductDetails() {
   useEffect(() => {
     setLoading(true);
 
-    fetch("http://https://vedawell-api.onrender.com/api/products")
+    fetch("https://vedawell-api.onrender.com/api/products")
       .then((response) => {
         if (!response.ok) throw new Error("Product loading failed");
         return response.json();
@@ -49,7 +49,7 @@ function ProductDetails() {
 
   // LOAD APPROVED REVIEWS
   useEffect(() => {
-    fetch(`http://https://vedawell-api.onrender.com/api/reviews/${id}`)
+    fetch(`https://vedawell-api.onrender.com/api/reviews/${id}`)
       .then((response) => response.json())
       .then((data) => setReviews(data))
       .catch((error) =>
@@ -62,7 +62,7 @@ function ProductDetails() {
     if (!image) return "";
 
     if (image.startsWith("/uploads/")) {
-      return `http://https://vedawell-api.onrender.com${image}`;
+      return `https://vedawell-api.onrender.com${image}`;
     }
 
     return image;
@@ -75,7 +75,7 @@ function ProductDetails() {
 
     try {
       const response = await fetch(
-        "http://https://vedawell-api.onrender.com/api/reviews",
+        "https://vedawell-api.onrender.com/api/reviews",
         {
           method: "POST",
           headers: {

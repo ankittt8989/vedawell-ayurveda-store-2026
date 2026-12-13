@@ -54,7 +54,7 @@ function ProtectedAdmin() {
 
       try {
         const response = await fetch(
-          "http://https://vedawell-api.onrender.com/api/admin/dashboard",
+          "https://vedawell-api.onrender.com/api/admin/dashboard",
           {
             headers: {
               Authorization: `Bearer ${token}`,

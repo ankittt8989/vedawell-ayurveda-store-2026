@@ -14,8 +14,8 @@ import {
   Upload,
 } from "lucide-react";
 
-const API = "http://https://vedawell-api.onrender.com/api";
-const BACKEND = "http://https://vedawell-api.onrender.com";
+const API = "https://vedawell-api.onrender.com/api";
+const BACKEND = "https://vedawell-api.onrender.com";
 
 function Admin() {
   // Orders State
