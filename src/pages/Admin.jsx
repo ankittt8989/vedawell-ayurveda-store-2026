@@ -33,11 +33,12 @@ function Admin() {
   const [selectedFile, setSelectedFile] = useState(null);
 
   const [form, setForm] = useState({
-    name: "",
-    category: "Capsules",
-    type: "Herbal Wellness",
-    image: "",
-  });
+  name: "",
+  category: "Capsules",
+  type: "Herbal Wellness",
+  price: "",
+  image: "",
+});
 
   const token = sessionStorage.getItem("vedawell-admin-token");
 
@@ -268,12 +269,13 @@ function Admin() {
   const editProduct = (product) => {
     setEditingId(product.id);
 
-    setForm({
-      name: product.name,
-      category: product.category,
-      type: product.type,
-      image: product.image,
-    });
+   setForm({
+  name: product.name,
+  category: product.category,
+  type: product.type,
+  price: product.price || "",
+  image: product.image,
+});
 
     setSelectedFile(null);
 
@@ -321,12 +323,13 @@ function Admin() {
     setEditingId(null);
     setSelectedFile(null);
 
-    setForm({
-      name: "",
-      category: "Capsules",
-      type: "Herbal Wellness",
-      image: "",
-    });
+   setForm({
+  name: "",
+  category: "Capsules",
+  type: "Herbal Wellness",
+  price: "",
+  image: "",
+});
   };
 
   // Dashboard Statistics
@@ -438,15 +441,19 @@ function Admin() {
               </select>
             </div>
 
-            <div>
-              <label>Product Type</label>
-              <input
-                name="type"
-                value={form.type}
-                onChange={handleChange}
-                placeholder="Herbal Wellness"
-              />
-            </div>
+           <div>
+  <label>Product Price (₹)</label>
+  <input
+    type="number"
+    name="price"
+    value={form.price}
+    onChange={handleChange}
+    placeholder="Enter product price"
+    min="1"
+    step="0.01"
+    required
+  />
+</div>
 
           </div>
 

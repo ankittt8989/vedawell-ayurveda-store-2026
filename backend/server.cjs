@@ -358,14 +358,26 @@ app.post("/api/products", verifyAdmin, async (req, res) => {
 app.put("/api/products/:id", verifyAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
+const updates = { ...req.body };
 
+if (updates.price !== undefined) {
+  const price = Number(updates.price);
+
+  if (!Number.isFinite(price) || price <= 0) {
+    return res.status(400).json({
+      message: "Product price must be greater than 0."
+    });
+  }
+
+  updates.price = price;
+}
     const updated = await Product.findOneAndUpdate(
       { id },
       {
-        $set: {
-          ...req.body,
-          id
-        }
+       $set: {
+  ...updates,
+  id
+}
       },
       {
         new: true,
