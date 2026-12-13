@@ -22,7 +22,9 @@ app.use(cors({
   origin: [
     "http://localhost:5173",
     "http://localhost:5174",
-    "https://vedawell-ayurveda.onrender.com"
+    "https://vedawell-ayurveda.onrender.com",
+    "https://vedawellayurveda.com",
+    "https://www.vedawellayurveda.com"
   ]
 }));
 app.use(express.json());
