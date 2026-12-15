@@ -112,9 +112,10 @@ const productSchema = new mongoose.Schema({
   name: String,
   category: String,
   type: String,
-  image: String,
-  icon: String,
-  price: Number
+ image: String,
+icon: String,
+price: Number,  // Selling Price
+mrp: Number     // Maximum Retail Price
 }, {
   strict: false
 });
@@ -320,20 +321,36 @@ app.post("/api/products", verifyAdmin, async (req, res) => {
       name,
       category,
       type,
+      price,
+      mrp,
       image
     } = req.body;
 
-    if (!name || !category || !image) {
+    const sellingPrice = Number(price);
+    const maximumPrice = Number(mrp);
+
+    if (
+      !name?.trim() ||
+      !category?.trim() ||
+      !image?.trim() ||
+      !Number.isFinite(sellingPrice) ||
+      sellingPrice <= 0 ||
+      !Number.isFinite(maximumPrice) ||
+      maximumPrice <= 0 ||
+      maximumPrice < sellingPrice
+    ) {
       return res.status(400).json({
-        message: "Name, category and image are required"
+        message: "Enter valid product details. MRP must be greater than or equal to selling price."
       });
     }
 
     const newProduct = await Product.create({
       id: Date.now(),
-      name,
-      category,
+      name: name.trim(),
+      category: category.trim(),
       type: type || "Herbal Wellness",
+      price: sellingPrice,
+      mrp: maximumPrice,
       image,
       icon: "🌿"
     });
@@ -358,38 +375,74 @@ app.post("/api/products", verifyAdmin, async (req, res) => {
 app.put("/api/products/:id", verifyAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
-const updates = { ...req.body };
+    const updates = { ...req.body };
 
-if (updates.price !== undefined) {
-  const price = Number(updates.price);
+    if (updates.price !== undefined) {
+      updates.price = Number(updates.price);
 
-  if (!Number.isFinite(price) || price <= 0) {
-    return res.status(400).json({
-      message: "Product price must be greater than 0."
-    });
-  }
+      if (
+        !Number.isFinite(updates.price) ||
+        updates.price <= 0
+      ) {
+        return res.status(400).json({
+          message: "Invalid selling price."
+        });
+      }
+    }
 
-  updates.price = price;
-}
+    if (updates.mrp !== undefined) {
+      updates.mrp = Number(updates.mrp);
+
+      if (
+        !Number.isFinite(updates.mrp) ||
+        updates.mrp <= 0
+      ) {
+        return res.status(400).json({
+          message: "Invalid MRP."
+        });
+      }
+    }
+
+    const existingProduct = await Product.findOne({ id });
+
+    if (!existingProduct) {
+      return res.status(404).json({
+        message: "Product not found"
+      });
+    }
+
+    const finalPrice =
+      updates.price !== undefined
+        ? updates.price
+        : existingProduct.price;
+
+    const finalMrp =
+      updates.mrp !== undefined
+        ? updates.mrp
+        : existingProduct.mrp;
+
+    if (
+      finalMrp !== undefined &&
+      finalMrp < finalPrice
+    ) {
+      return res.status(400).json({
+        message: "MRP cannot be lower than selling price."
+      });
+    }
+
     const updated = await Product.findOneAndUpdate(
       { id },
       {
-       $set: {
-  ...updates,
-  id
-}
+        $set: {
+          ...updates,
+          id
+        }
       },
       {
         new: true,
         runValidators: true
       }
     ).lean();
-
-    if (!updated) {
-      return res.status(404).json({
-        message: "Product not found"
-      });
-    }
 
     return res.json(clean(updated));
 

@@ -85,17 +85,13 @@ function Home() {
 
         </div>
 
-        <div className="hero-image">
-
-          <div className="hero-circle">
-            <span>🌿</span>
-            <h2>VEDAWELL</h2>
-            <p>AYURVEDA</p>
-            <small>PURE HERBS • BETTER HEALTH</small>
-          </div>
-
-        </div>
-
+       <div className="hero-image">
+  <img
+   src="/vedawell-logo.jpeg"
+    alt="Vedawell Ayurveda"
+    className="hero-brand-logo"
+  />
+</div>
       </section>
 
       {/* Trust Section */}

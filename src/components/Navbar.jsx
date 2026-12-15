@@ -1,10 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ShoppingBag, Search, Heart, User } from "lucide-react";
+import { ShoppingBag, Heart, User } from "lucide-react";
 import { useCart } from "../context/CartContext";
 
 function Navbar() {
-    const { cartCount } = useCart();
+  const { cartCount } = useCart();
+
   return (
     <>
       <div className="announcement">
@@ -30,34 +31,19 @@ function Navbar() {
         <div className="nav-icons">
 
           <Link to="/wishlist">
-            <Heart size={19}/>
+            <Heart size={19} />
           </Link>
 
           <Link to="/login">
-            <User size={19}/>
+            <User size={19} />
           </Link>
 
-       <Link
-  to="/cart"
-  className="nav-cart"
->
-  <button
-    type="button"
-    style={{
-      cursor: "pointer",
-      padding: "12px 20px",
-      background: "green",
-      color: "white",
-      border: "none"
-    }}
-  >
-    <ShoppingBag size={19} />
-    Cart ({cartCount})
-  </button>
-</Link>
+          <Link to="/cart" className="nav-cart">
+            <ShoppingBag size={19} />
+            <span>Cart ({cartCount})</span>
+          </Link>
 
         </div>
-
       </header>
     </>
   );
